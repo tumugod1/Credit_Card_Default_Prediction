@@ -1,0 +1,1 @@
+# Using a trained model, it predicts whether a user, whose information has been entered, will pay their credit card bill next month.
