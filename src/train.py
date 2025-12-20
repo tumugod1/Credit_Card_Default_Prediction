@@ -28,9 +28,34 @@
 # - models_dir.mkdir(exist_ok=True)
 
 # 3) Load processed data
-# - Load cleaned.csv (or X.csv + y.csv)
+# - Load cleaned.csv (or call prepare_data to create it if missing)
 # - Load feature_schema.json to ensure stable column order
 # - Build X and y exactly as in notebooks
+
+from pathlib import Path
+import json
+from src.data_prep import prepare_data
+
+project_root = Path(__file__).resolve().parents[1]
+processed_dir = project_root / "data" / "processed"
+cleaned_path = processed_dir / "cleaned.csv"
+schema_path = processed_dir / "feature_schema.json"
+
+if not cleaned_path.exists() or not schema_path.exists():
+    # Create processed artifacts
+    prepare_data(save=True, processed_dir=processed_dir)
+
+# Load cleaned data
+import pandas as pd
+
+_df = pd.read_csv(cleaned_path)
+with schema_path.open() as fh:
+    schema = json.load(fh)
+feature_cols = schema.get("feature_cols")
+
+X = _df[feature_cols]
+y = _df[schema.get("target_col", "default")]
+
 
 # 4) Train/test split (same logic as notebooks)
 # - X_train, X_test, y_train, y_test = train_test_split(

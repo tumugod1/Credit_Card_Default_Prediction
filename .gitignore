@@ -5,3 +5,6 @@ tmp_data_prep_test/
 __pycache__/
 # Processed data (optionally keep out of VCS)
 data/processed/
+
+# macOS artifacts
+.DS_Store
