@@ -1,1 +1,7 @@
 .venv
+# Temp/test artifacts
+.pytest_cache/
+tmp_data_prep_test/
+__pycache__/
+# Processed data (optionally keep out of VCS)
+data/processed/
