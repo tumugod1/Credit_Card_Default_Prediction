@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "bashdb",
+      "request": "launch",
+      "name": "Run demo script (bash, fast)",
+      "program": "${workspaceFolder}/scripts/run_demo.sh",
+      "args": [],
+      "env": { "FAST": "1" },
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "type": "bashdb",
+      "request": "launch",
+      "name": "Run demo script (bash, full)",
+      "program": "${workspaceFolder}/scripts/run_demo.sh",
+      "args": [],
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Train (short) - Python",
+      "type": "python",
+      "request": "launch",
+      "module": "src.train",
+      "args": ["--short-run", "--n-jobs", "1"],
+      "console": "integratedTerminal"
+    }
+  ]
+}

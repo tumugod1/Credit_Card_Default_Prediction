@@ -15,10 +15,20 @@ if [ ! -f "$DATA_FILE" ]; then
   exit 2
 fi
 
+# Find Python 3 or fallback to python
+if command -v python3 >/dev/null 2>&1; then
+  PYTHON=python3
+elif command -v python >/dev/null 2>&1; then
+  PYTHON=python
+else
+  echo "ERROR: Python 3 is not installed or not found in PATH. Install Python 3 (e.g. 'brew install python') and ensure 'python3' or 'python' is available."
+  exit 3
+fi
+
 # Create venv if missing
 if [ ! -d ".venv" ]; then
   echo "Creating virtual environment .venv"
-  python -m venv .venv
+  $PYTHON -m venv .venv
 fi
 
 # Activate
@@ -32,31 +42,33 @@ pip install -r requirements-dev.txt
 
 # Prepare data
 echo "Preparing processed data..."
-python -m src.data_prep
+$PYTHON -m src.data_prep
 
 # Train - full or short run for speed
 if [ "${FAST:-0}" = "1" ]; then
   echo "Running short training run (demo mode)..."
-  python -m src.train --short-run --n-jobs 1
+  $PYTHON -m src.train --short-run --n-jobs 1
 else
   echo "Running full training run (this may take longer)..."
-  python -m src.train --n-jobs 1
+  $PYTHON -m src.train --n-jobs 1
 fi
 
 # Evaluate
 echo "Evaluating selected model..."
-python -m src.evaluate --output reports/metrics.json
+$PYTHON -m src.evaluate --output reports/metrics.json
 
 # Predict sample (use first processed row)
 echo "Generating demo prediction from first processed sample..."
-python -c "import pandas as pd, json, pathlib; s=pd.read_csv('data/processed/cleaned.csv').head(1).to_dict(orient='records')[0]; print(json.dumps(s))" > tmp/sample.json
-python -m src.predict --input-json "$(cat tmp/sample.json)" --output tmp/predictions.json || true
+# Ensure tmp directory exists so redirect doesn't fail
+mkdir -p tmp
+$PYTHON -c "import pandas as pd, json, pathlib; s=pd.read_csv('data/processed/cleaned.csv').head(1).to_dict(orient='records')[0]; print(json.dumps(s))" > tmp/sample.json
+$PYTHON -m src.predict --input-json "$(cat tmp/sample.json)" --output tmp/predictions.json || true
 
 # Print summary
 echo "--- Demo outputs ---"
 if [ -f reports/metrics.json ]; then
   echo "Metrics saved to reports/metrics.json"
-  jq -r '.selected_model, .metrics.pr_auc, .metrics.roc_auc' reports/metrics.json || true
+  jq -r '"Model: \(.model_path)\nPR-AUC: \(.pr_auc)\nROC-AUC: \(.roc_auc)"' reports/metrics.json || true
 fi
 
 if [ -f tmp/predictions.json ]; then
