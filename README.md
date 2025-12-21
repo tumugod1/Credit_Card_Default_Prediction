@@ -4,7 +4,6 @@ Project aim: Using machine learning algorithms to predict whether a bank custome
 available methods:
 - Desicion Tree Classification
 - Logistic Regression
-- Random Forest
 
 Dataset: https://archive.ics.uci.edu/dataset/350/default+of+credit+card+clients
 
