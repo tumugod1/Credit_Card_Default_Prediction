@@ -6,5 +6,12 @@ __pycache__/
 # Processed data (optionally keep out of VCS)
 data/processed/
 
+# Ignore model artifacts and reports
+models/*.joblib
+reports/*.json
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
 # macOS artifacts
 .DS_Store
