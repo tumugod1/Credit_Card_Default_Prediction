@@ -52,3 +52,17 @@ def test_evaluate_model_and_save(tmp_path: Path):
         loaded = json.load(fh)
     assert loaded.get("n_test") == metrics.get("n_test")
     assert "roc_auc" in loaded
+
+
+def test_plot_roc_pr_curves(tmp_path: Path):
+    from src.evaluate import plot_roc_pr_curves
+
+    y_true = np.array([0, 1, 0, 1, 1, 0, 1, 0, 1, 0])
+    y_score = np.array([0.1, 0.9, 0.3, 0.8, 0.7, 0.1, 0.6, 0.2, 0.4, 0.05])
+
+    out = plot_roc_pr_curves(y_true, y_score, tmp_path)
+    assert "combined" in out and "roc" in out and "pr" in out
+    for v in out.values():
+        p = Path(v)
+        assert p.exists()
+        assert p.stat().st_size > 0

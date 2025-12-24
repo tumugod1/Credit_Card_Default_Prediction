@@ -33,3 +33,11 @@ def test_train_and_select_short_run(tmp_path: Path):
     assert (Path("reports") / "metrics.json").exists() or (Path("reports") / f"metrics_{res['metrics']['n_test']}.json").exists()
     # decision_config saved
     assert (models_dir / "decision_config.json").exists()
+
+    # Check comparison plots were saved (if scoring supported)
+    figs_dir = Path("reports") / "figures"
+    if res.get("comparison_plots"):
+        roc = figs_dir / "roc_curve.png"
+        pr = figs_dir / "pr_curve.png"
+        assert roc.exists() and roc.stat().st_size > 0
+        assert pr.exists() and pr.stat().st_size > 0

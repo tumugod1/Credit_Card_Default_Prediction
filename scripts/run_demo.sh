@@ -55,7 +55,13 @@ fi
 
 # Evaluate
 echo "Evaluating selected model..."
-$PYTHON -m src.evaluate --output reports/metrics.json
+$PYTHON -m src.evaluate --output reports/metrics.json --plots-dir plots
+
+# Show saved plots if any
+if [ -d "plots" ]; then
+  echo "Plots saved to plots/:"
+  ls -l plots || true
+fi
 
 # Predict sample (use first processed row)
 echo "Generating demo prediction from first processed sample..."

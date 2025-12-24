@@ -19,6 +19,8 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
+import matplotlib.pyplot as plt
+from sklearn.metrics import roc_curve, precision_recall_curve, auc, average_precision_score
 
 from src.data_prep import prepare_data
 from src.evaluate import evaluate_model, save_metrics
@@ -98,6 +100,75 @@ def train_and_select(
     metrics_lr = evaluate_model(best_lr, X_test, y_test)
     metrics_dt = evaluate_model(best_dt, X_test, y_test)
 
+    # Save comparison ROC/PR curves (same test set, using predict_proba or decision_function)
+    try:
+        def _get_score(model, X):
+            if hasattr(model, "predict_proba"):
+                try:
+                    p = model.predict_proba(X)
+                    if p.ndim == 2 and p.shape[1] > 1:
+                        return p[:, 1]
+                except Exception:
+                    pass
+            if hasattr(model, "decision_function"):
+                try:
+                    return model.decision_function(X)
+                except Exception:
+                    pass
+            return None
+
+        y_score_lr = _get_score(best_lr, X_test)
+        y_score_dt = _get_score(best_dt, X_test)
+
+        figs_dir = project_root / "reports" / "figures"
+        if y_score_lr is not None and y_score_dt is not None:
+            figs_dir.mkdir(parents=True, exist_ok=True)
+
+            # ROC comparison
+            fpr_lr, tpr_lr, _ = roc_curve(y_test, y_score_lr)
+            fpr_dt, tpr_dt, _ = roc_curve(y_test, y_score_dt)
+            auc_lr = auc(fpr_lr, tpr_lr)
+            auc_dt = auc(fpr_dt, tpr_dt)
+
+            plt.figure(figsize=(6, 6))
+            plt.plot(fpr_lr, tpr_lr, label=f"Logistic Regression (AUC={auc_lr:.4f})")
+            plt.plot(fpr_dt, tpr_dt, label=f"Decision Tree (AUC={auc_dt:.4f})")
+            plt.plot([0, 1], [0, 1], linestyle="--", color="grey", label="Random (AUC=0.5)")
+            plt.xlabel("False Positive Rate")
+            plt.ylabel("True Positive Rate")
+            plt.title("ROC Curve Comparison")
+            plt.legend(loc="lower right")
+            plt.tight_layout()
+            plt.savefig(str(figs_dir / "roc_curve.png"), dpi=150)
+            plt.close()
+
+            # PR comparison
+            precision_lr, recall_lr, _ = precision_recall_curve(y_test, y_score_lr)
+            precision_dt, recall_dt, _ = precision_recall_curve(y_test, y_score_dt)
+            ap_lr = average_precision_score(y_test, y_score_lr)
+            ap_dt = average_precision_score(y_test, y_score_dt)
+            positive_rate = float((y_test == 1).mean())
+
+            plt.figure(figsize=(6, 6))
+            plt.plot(recall_lr, precision_lr, label=f"Logistic Regression (AP={ap_lr:.4f})")
+            plt.plot(recall_dt, precision_dt, label=f"Decision Tree (AP={ap_dt:.4f})")
+            plt.hlines(positive_rate, 0, 1, linestyles="--", colors="grey", label=f"Positive rate = {positive_rate:.3f}")
+            plt.xlabel("Recall")
+            plt.ylabel("Precision")
+            plt.title("Precision-Recall Curve Comparison")
+            plt.legend(loc="lower left")
+            plt.tight_layout()
+            plt.savefig(str(figs_dir / "pr_curve.png"), dpi=150)
+            plt.close()
+
+            # Add file paths to metrics artifact later when saved
+            # We'll set them on metrics_artifact below after it's created
+            comparison_plots = {"roc": str(figs_dir / "roc_curve.png"), "pr": str(figs_dir / "pr_curve.png")}
+        else:
+            comparison_plots = None
+    except Exception:
+        comparison_plots = None
+
     # Choose best by pr_auc
     pr_lr = metrics_lr.get("pr_auc") or 0.0
     pr_dt = metrics_dt.get("pr_auc") or 0.0
@@ -120,6 +191,7 @@ def train_and_select(
         "cv_best_params": chosen.get("cv_best_params"),
         "metrics": chosen.get("metrics"),
         "all_metrics": {"lr": metrics_lr, "dt": metrics_dt},
+        "comparison_plots": comparison_plots,
     }
     out_path = project_root / "reports" / f"metrics_{timestamp}.json"
     save_metrics(metrics_artifact, out_path)
